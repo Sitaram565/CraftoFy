@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "python-3.11"]
 
 [deployment]
 router = "application"
@@ -18,3 +18,13 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[[ports]]
+localPort = 21715
+externalPort = 3000
+
+[nix]
+packages = ["trash-cli"]
+
+[objectStorage]
+defaultBucketID = "replit-objstore-fa3c8c08-1e39-4490-b926-ce1397641d66"
