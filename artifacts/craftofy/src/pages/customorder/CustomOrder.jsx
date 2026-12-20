@@ -10,6 +10,12 @@ import RoomDetails from './components/RoomDetails';
 import RoomAnalysis from './components/RoomAnalysis';
 import DesignEditor from './components/DesignEditor';
 import Visualization360 from './components/Visualization360';
+import {
+  isPlainObject,
+  safeReadJsonObject,
+  safeReadJsonObjectArray,
+  safeWriteJson,
+} from '../../lib/storage';
 import CostEstimator from './components/CostEstimator';
 import FinalSummary from './components/FinalSummary';
 
@@ -301,9 +307,9 @@ function ManualWizard({ onBack }) {
       currentStep: 'accepted',
       date: new Date().toLocaleDateString('en-IN'),
     };
-    const existing = JSON.parse(localStorage.getItem('craftofy_custom_orders') || '[]');
+    const existing = safeReadJsonObjectArray('craftofy_custom_orders', []);
     existing.push(order);
-    localStorage.setItem('craftofy_custom_orders', JSON.stringify(existing));
+    safeWriteJson('craftofy_custom_orders', existing);
     setSubmitted(true);
   }
 
@@ -561,14 +567,14 @@ const STORAGE_KEY = 'craftofy_ai_scanner_data';
 
 function AiScanner({ onBack }) {
   const [step, setStep] = useState(0);
-  const [data, setData] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; }
-  });
+  const [data, setData] = useState(() => safeReadJsonObject(STORAGE_KEY, {}));
 
   function updateData(updater) {
     setData(prev => {
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      const safePrev = isPlainObject(prev) ? prev : {};
+      const candidate = typeof updater === 'function' ? updater(safePrev) : { ...safePrev, ...updater };
+      const next = isPlainObject(candidate) ? candidate : safePrev;
+      safeWriteJson(STORAGE_KEY, next);
       return next;
     });
   }

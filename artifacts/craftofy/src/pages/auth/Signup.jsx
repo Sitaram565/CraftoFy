@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import logo from '../../craftofy_logo.png';
+import { safeReadJsonObjectArray, safeWriteJson } from '../../lib/storage';
 
 const schema = Yup.object({
   name: Yup.string().min(2, 'Name too short').required('Full name is required'),
@@ -31,12 +32,12 @@ function Signup({ onLogin }) {
     initialValues: { name: '', email: '', phone: '', password: '', confirm: '' },
     validationSchema: schema,
     onSubmit: (values, { setFieldError }) => {
-      const users = JSON.parse(localStorage.getItem('craftofy_users') || '[]');
+      const users = safeReadJsonObjectArray('craftofy_users', []);
       if (users.find(u => u.email === values.email)) { setFieldError('email', 'This email is already registered'); return; }
       const newUser = { name: values.name, email: values.email, phone: values.phone };
       users.push({ ...newUser, password: values.password });
-      localStorage.setItem('craftofy_users', JSON.stringify(users));
-      localStorage.setItem('craftofy_user', JSON.stringify(newUser));
+      safeWriteJson('craftofy_users', users);
+      safeWriteJson('craftofy_user', newUser);
       onLogin(newUser);
       navigate('/profile');
     },
