@@ -4,7 +4,9 @@ import { loadWorkspaceEnv } from "./src/env";
 
 loadWorkspaceEnv();
 
-const databaseUrl = process.env["DATABASE_URL"]?.trim();
+const unpooledUrl = process.env["DATABASE_URL_UNPOOLED"]?.trim();
+const pooledUrl = process.env["DATABASE_URL"]?.trim();
+const databaseUrl = unpooledUrl || pooledUrl;
 const command = process.argv.find((arg) =>
   [
     "generate",
@@ -21,7 +23,7 @@ const command = process.argv.find((arg) =>
 
 if (!databaseUrl && command && command !== "generate" && command !== "check") {
   throw new Error(
-    "DATABASE_URL must be configured in the root .env file before running database push or migration commands.",
+    "DATABASE_URL_UNPOOLED or DATABASE_URL must be configured in the root .env file before running database push or migration commands.",
   );
 }
 
