@@ -303,3 +303,76 @@ Verified directly on disk after final edits:
 - `artifacts/craftofy/src/pages/not-found.tsx`: **ABSENT** (`Test-Path artifacts/craftofy/src/pages/not-found.tsx` -> `False`).
 - `E:\craftofy-development\Backups\CraftoFy_PreCleanup\attached_assets`: **INTACT** (`Test-Path` -> `True`).
 - `artifacts/craftofy/src/components/ui/*.tsx`: **55 files preserved intact**, alongside active `NotFound.jsx` and `Loading.jsx`.
+
+---
+
+## Post-Review Blocker Fixes
+
+**Execution Date:** 2026-12-24  
+**Base Commit Verified:** `b1caa01` (`feature/backend-db-foundation-v2`)  
+**Target Branch:** `feature/backend-db-foundation-v2` (upstream `origin/feature/backend-db-foundation-v2`)
+
+### 1. Exact Files Modified / Created
+
+1. **Neon Connection Separation & Versioned Migration Script (`554b0cf`):**
+   - Modified `lib/db/drizzle.config.ts` — selects `DATABASE_URL_UNPOOLED || DATABASE_URL` (trimmed) for Drizzle CLI migration/push commands while runtime `lib/db/src/index.ts` remains strictly on `DATABASE_URL`.
+   - Modified `.env.example` — placeholder values `DATABASE_URL=postgresql://placeholder-pooled` and `DATABASE_URL_UNPOOLED=postgresql://placeholder-direct` (no real secrets).
+   - Modified `scripts/post-merge.sh` (LF preserved) — replaced `pnpm --filter @workspace/db push` with `pnpm --filter @workspace/db migrate` and fails fast if `DATABASE_URL` is a pooled Neon endpoint (`*-pooler.*`) without `DATABASE_URL_UNPOOLED`.
+2. **Snapshot Integrity Constraints, Triggers & Migration (`f798397`):**
+   - Modified `lib/db/src/schema/orders.ts` — made `orders.design_snapshot` `.notNull()`.
+   - Modified `lib/db/src/schema/designs.ts` — added composite unique constraint `rooms_id_design_id_unique` on `rooms(id, design_id)`.
+   - Modified `lib/db/src/schema/scenes.ts` — added composite foreign key `scenes_room_design_fk` from `scenes(room_id, design_id)` to `rooms(id, design_id)` with `ON DELETE CASCADE` and supporting index `scenes_room_id_design_id_idx`.
+   - Modified `lib/db/src/schema/relations.ts` — updated `scenesRelations.room` to join on `[scenes.roomId, scenes.designId] -> [rooms.id, rooms.designId]`.
+   - Created `lib/db/drizzle/0001_snapshot_integrity.sql` and `lib/db/drizzle/meta/0001_snapshot.json`; updated `lib/db/drizzle/meta/_journal.json` (historical `0000_calm_invaders.sql` untouched).
+3. **API Client Cookie Credentials (`52c853c`):**
+   - Modified `lib/api-client-react/src/custom-fetch.ts` — sets `credentials: options.credentials ?? "include"` while preserving explicit per-request overrides.
+4. **Report Update (Checkpoint 4):**
+   - Modified `Audit/PHASE_1_IMPLEMENTATION_REPORT.md` — appended this `Post-Review Blocker Fixes` section.
+
+### 2. Constraint and Trigger Design
+
+- **`orders.design_snapshot` (`NOT NULL` + Immutability Trigger):**
+  - Schema and `ALTER TABLE "orders" ALTER COLUMN "design_snapshot" SET NOT NULL;` guarantee every order persists a design snapshot at insertion.
+  - `public.enforce_order_design_snapshot_immutability()` + `BEFORE UPDATE` trigger `trg_orders_design_snapshot_immutable` raise an exception whenever `NEW.design_snapshot IS DISTINCT FROM OLD.design_snapshot`, while permitting all normal lifecycle updates (`current_step`, `delivery_address`, `timeline`, `updated_at`, and `ON DELETE SET NULL` foreign keys).
+- **`rooms(id, design_id)` & `scenes(room_id, design_id)` Cross-Design Guard:**
+  - `rooms_id_design_id_unique` (`UNIQUE("id", "design_id")`) on `rooms` and `scenes_room_design_fk` (`FOREIGN KEY ("room_id", "design_id") REFERENCES "public"."rooms"("id", "design_id") ON DELETE cascade ON UPDATE no action`) prevent any scene from referencing a room owned by a different design, ordered in `0001` so the unique constraint is created before the composite FK.
+- **`design_versions` Snapshot Immutability Trigger:**
+  - `public.enforce_design_version_immutability()` + `BEFORE UPDATE` trigger `trg_design_versions_immutable` check `IF OLD.is_immutable IS TRUE` and reject mutations to `id`, `design_id`, `version_number`, `is_immutable`, `label`, `snapshot_data`, `created_at`, or non-null changes to `created_by_user_id` (allowing `created_by_user_id -> NULL` solely so `users` `ON DELETE SET NULL` remains functional, and permitting edits while `OLD.is_immutable = false`).
+
+### 3. Migration Filename & Statement Verification
+
+- **Migration Filename:** `lib/db/drizzle/0001_snapshot_integrity.sql` (journal `idx: 1`, `tag: "0001_snapshot_integrity"`, `breakpoints: true`, snapshot `lib/db/drizzle/meta/0001_snapshot.json`).
+- **Verification:** `0001_snapshot_integrity.sql` contains 8 `--> statement-breakpoint`-delimited statements (`ALTER TABLE orders`, `ALTER TABLE rooms ADD CONSTRAINT rooms_id_design_id_unique`, `CREATE INDEX scenes_room_id_design_id_idx`, `ALTER TABLE scenes ADD CONSTRAINT scenes_room_design_fk`, `enforce_design_version_immutability()`, `trg_design_versions_immutable`, `enforce_order_design_snapshot_immutability()`, `trg_orders_design_snapshot_immutable`) with zero `DROP` or `TRUNCATE` statements. Re-running via Drizzle's migration ledger (`__drizzle_migrations`) uses the file SHA-256 hash tracked by `drizzle-orm/migrator.js` (`readMigrationFiles`) and skips completed migrations.
+
+### 4. Test & Verification Results (Post-Edit)
+
+| Check | Outcome | Observed Result |
+|---|---|---|
+| `pnpm.cmd -w run typecheck:libs` | **PASS (`exit 0`)** | All workspace libraries (`@workspace/db`, `@workspace/api-zod`, `@workspace/api-client-react`) clean. |
+| `pnpm.cmd --filter @workspace/api-server run build` | **PASS (`exit 0`)** | `dist\index.mjs` (`1.7mb`) built cleanly in `8030ms`. |
+| `pnpm.cmd --filter @workspace/craftofy run build` | **PASS (`exit 0`)** | `✓ 301 modules transformed`, `dist/public/assets/index-DUObEUbH.js` (`1,475.62 kB`) built in `19.20s`. |
+| `pnpm.cmd --filter @workspace/api-server run typecheck` | **PASS (`exit 0`)** | `0` errors. |
+| `pnpm.cmd --filter @workspace/scripts run typecheck` | **PASS (`exit 0`)** | `0` errors. |
+| `pnpm.cmd --filter @workspace/craftofy run typecheck` | **FAIL (Baseline `exit 1`)** | Fails solely with the exact **14 pre-existing `TS7016` errors** in `src/App.tsx(4..18)`; `0` new errors and `0` modifications/suppressions. |
+| `drizzle-kit generate` (`pnpm.cmd --filter @workspace/db run generate`) | **PASS (`exit 0`)** | Generated `0001_snapshot_integrity.sql`, then post-edit re-run printed `No schema changes, nothing to migrate`. |
+| `drizzle-kit check` (repo root & `lib/db`) | **PASS (`exit 0`)** | Printed `Everything's fine` from both `E:\craftofy-development\CraftoFy` and `E:\craftofy-development\CraftoFy\lib\db`. |
+| `readMigrationFiles` ledger parse check | **PASS (`exit 0`)** | Parsed 2 migrations (`0000_calm_invaders`, `0001_snapshot_integrity`); `0001` resolved 8 statements and 64-char SHA-256 hash. |
+| Neon URL separation check (`drizzle.config.ts` vs `lib/db/src/index.ts`) | **PASS (`exit 0`)** | `drizzle.config.ts` selected `postgresql://placeholder-direct` when `DATABASE_URL_UNPOOLED` was set, fell back to `postgresql://placeholder-pooled` when unset; runtime `isDatabaseConfigured()` remained `false` when only `DATABASE_URL_UNPOOLED` was set. |
+| `customFetch` credentials check | **PASS (`exit 0`)** | Mocked `fetch` recorded `"include"` by default, `"same-origin"` when overridden, and `"omit"` when overridden. |
+
+### 5. Commit Hashes & Push Status
+
+| Commit | Full Hash | Message |
+|---|---|---|
+| `554b0cf` | `554b0cff51f0e22499265180fcfd6c14d263f0a9` | `fix(db,scripts): support DATABASE_URL_UNPOOLED for migrations and switch post-merge to migrate` |
+| `f798397` | `f798397b7fd765c5dd246a49c958917d74053e2e` | `fix(db): enforce snapshot immutability triggers, not-null order snapshot, and composite room FK` |
+| `52c853c` | `52c853c87ddddce567500125126fe08b9ed28d47` | `fix(api-client): default fetch credentials to include with per-request override` |
+| *(Report Commit)* | *(created next)* | `docs(audit): document Phase 1 post-review blocker fixes` |
+
+- **Push Status:** Pending non-force `git push origin feature/backend-db-foundation-v2` immediately following the report commit (only `feature/backend-db-foundation-v2` pushed; never `--force`).
+
+### 6. Safety Confirmations
+
+- **No Database Migration Applied:** Confirmed. Local `.env` remains absent (`Test-Path .env` -> `False`), and neither `drizzle-kit migrate`, `drizzle-kit push`, nor `scripts/post-merge.sh` was executed against any database.
+- **Protected Branches Untouched:** Confirmed via `git show-ref`: `main` (`49d6a7e040e6a5ffd8848731c8baf69399c9fe85`), `development` (`d827c4653ebaaea9009e7a8d001787bc794650a6`), `backup-branch` (`fb324c9981599fc2dff7ddd3fcd0d6ded1786589`), and `feature/backend-db-foundation` (`e48067ef8da73978660767fb49b4a22fda7334e4`) remain untouched.
+
