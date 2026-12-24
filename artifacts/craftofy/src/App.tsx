@@ -16,48 +16,66 @@ import CustomOrder from './pages/customorder/CustomOrder';
 import MyOrders from './pages/orders/MyOrders';
 import AdminPanel from './pages/admin/AdminPanel';
 import NotFound from './components/ui/NotFound';
+import { ErrorBoundary } from './components/error-boundary';
+import {
+  getSafeCartCount,
+  isPlainObject,
+  safeReadCart,
+  safeReadUser,
+  safeRemoveStorage,
+  safeWriteJson,
+  type StoredUser,
+} from './lib/storage';
 
 function App() {
-  const savedCart = JSON.parse(localStorage.getItem('craftofy_cart') || '{}');
-  const [cart, setCart] = useState(savedCart);
+  const [cart, setCart] = useState<Record<string, number>>(() =>
+    safeReadCart('craftofy_cart'),
+  );
 
-  const savedUser = JSON.parse(localStorage.getItem('craftofy_user') || 'null');
-  const [user, setUser] = useState(savedUser);
+  const [user, setUser] = useState<StoredUser | null>(() =>
+    safeReadUser('craftofy_user'),
+  );
 
-  function saveCart(newCart: any) {
+  function saveCart(newCart: Record<string, number>) {
     setCart(newCart);
-    localStorage.setItem('craftofy_cart', JSON.stringify(newCart));
+    safeWriteJson('craftofy_cart', newCart);
   }
 
-  function addToCart(productId: any, qty = 1) {
+  function addToCart(productId: string | number, qty = 1) {
     const id = String(productId);
-    saveCart({ ...cart, [id]: (cart[id] || 0) + qty });
+    const currentCart = isPlainObject(cart) ? cart : {};
+    const currentQty =
+      typeof currentCart[id] === 'number' && Number.isFinite(currentCart[id])
+        ? currentCart[id]
+        : 0;
+    saveCart({ ...currentCart, [id]: currentQty + qty });
   }
 
-  function removeFromCart(productId: any) {
-    const newCart = { ...cart };
+  function removeFromCart(productId: string | number) {
+    const newCart = isPlainObject(cart) ? { ...cart } : {};
     delete newCart[String(productId)];
     saveCart(newCart);
   }
 
-  function updateQty(productId: any, qty: number) {
+  function updateQty(productId: string | number, qty: number) {
     const id = String(productId);
     if (qty < 1) { removeFromCart(id); return; }
-    saveCart({ ...cart, [id]: qty });
+    const currentCart = isPlainObject(cart) ? cart : {};
+    saveCart({ ...currentCart, [id]: qty });
   }
 
-  function handleLogin(u: any) { setUser(u); }
+  function handleLogin(u: StoredUser) { setUser(u); }
 
   function handleLogout() {
-    localStorage.removeItem('craftofy_user');
+    safeRemoveStorage('craftofy_user');
     setUser(null);
   }
 
-  function handleUserUpdate(updatedUser: any) {
+  function handleUserUpdate(updatedUser: StoredUser) {
     setUser(updatedUser);
   }
 
-  const cartCount = Object.values(cart).reduce((s: any, v: any) => s + v, 0) as number;
+  const cartCount = getSafeCartCount(cart);
   const location = useLocation();
 
   const isAdmin = location.pathname.startsWith('/admin');
@@ -68,20 +86,22 @@ function App() {
       {!isAdmin && <NavBar cartCount={cartCount} user={user} onLogout={handleLogout} />}
 
       <main className="flex-1">
-        <Routes>
-          <Route path="/" element={<Home onAddToCart={addToCart} />} />
-          <Route path="/products" element={<ProductListPage onAddToCart={addToCart} />} />
-          <Route path="/category/:categoryId" element={<ProductListPage onAddToCart={addToCart} />} />
-          <Route path="/product/:id" element={<ProductDetails onAddToCart={addToCart} />} />
-          <Route path="/cart" element={<Cart cart={cart} onRemoveFromCart={removeFromCart} onUpdateQty={updateQty} />} />
-          <Route path="/login" element={<Login onLogin={handleLogin} />} />
-          <Route path="/signup" element={<Signup onLogin={handleLogin} />} />
-          <Route path="/profile" element={<Profile user={user} onLogout={handleLogout} onUpdate={handleUserUpdate} />} />
-          <Route path="/custom-order" element={<CustomOrder />} />
-          <Route path="/my-orders" element={<MyOrders />} />
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+        <ErrorBoundary resetKey={location.pathname}>
+          <Routes>
+            <Route path="/" element={<Home onAddToCart={addToCart} />} />
+            <Route path="/products" element={<ProductListPage onAddToCart={addToCart} />} />
+            <Route path="/category/:categoryId" element={<ProductListPage onAddToCart={addToCart} />} />
+            <Route path="/product/:id" element={<ProductDetails onAddToCart={addToCart} />} />
+            <Route path="/cart" element={<Cart cart={cart} onRemoveFromCart={removeFromCart} onUpdateQty={updateQty} />} />
+            <Route path="/login" element={<Login onLogin={handleLogin} />} />
+            <Route path="/signup" element={<Signup onLogin={handleLogin} />} />
+            <Route path="/profile" element={<Profile user={user} onLogout={handleLogout} onUpdate={handleUserUpdate} />} />
+            <Route path="/custom-order" element={<CustomOrder />} />
+            <Route path="/my-orders" element={<MyOrders />} />
+            <Route path="/admin" element={<AdminPanel />} />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </ErrorBoundary>
       </main>
 
       {!isAdmin && !hideBottomNav && <Footer />}

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { MdOutlineDesignServices } from 'react-icons/md';
 import { FiPackage } from 'react-icons/fi';
+import { safeReadJsonObjectArray } from '../../lib/storage';
 
 const STEPS = [
   { key: 'accepted', label: 'Order Accepted', icon: '✅' },
@@ -83,9 +84,10 @@ function MyOrders() {
   const [orders, setOrders] = useState([]);
 
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem('craftofy_custom_orders') || '[]');
+    const saved = safeReadJsonObjectArray('craftofy_custom_orders', []);
     const withSteps = saved.map((o, i) => ({
       ...o,
+      id: o.id ?? `order-${i}`,
       productLabel: o.productLabel || o.roomType || o.category || 'Custom Furniture',
       productEmoji: o.productEmoji || '🛋️',
       currentStep: o.currentStep || STEPS[Math.min(i, STEPS.length - 1)].key,

@@ -4,6 +4,28 @@ import {
   FiSearch, FiBell, FiTrendingUp, FiTrendingDown, FiMenu, FiEdit2, FiShield
 } from 'react-icons/fi';
 import { MdOutlineDesignServices } from 'react-icons/md';
+import {
+  safeReadJsonObject,
+  safeReadJsonObjectArray,
+  safeReadStorageRaw,
+  safeRemoveStorage,
+  safeWriteJson,
+  safeWriteStorageRaw,
+} from '../../lib/storage';
+
+const DEFAULT_ADMIN_SETTINGS = {
+  companyName: 'Craftofy',
+  tagline: 'Premium Interior Design',
+  phone: '1800-CRAFTOFY',
+  email: 'support@craftofy.in',
+  gst: 'GSTIN12345IN',
+  address: 'New Delhi, India',
+  deliveryDays: '25–45',
+  minOrderValue: '5000',
+  freeDeliveryAbove: '10000',
+  returnsPolicy: '10 days',
+  warrantyPeriod: '1–5 years',
+};
 
 const ADMIN_USER = 'admin';
 const ADMIN_PASS = 'admin123';
@@ -102,7 +124,7 @@ function OrdersManager({ orders, setOrders }) {
   function updateStatus(id, newStep) {
     const updated = orders.map(o => o.id === id ? { ...o, currentStep: newStep } : o);
     setOrders(updated);
-    localStorage.setItem('craftofy_custom_orders', JSON.stringify(updated));
+    safeWriteJson('craftofy_custom_orders', updated);
   }
 
   return (
@@ -158,7 +180,7 @@ function OrdersManager({ orders, setOrders }) {
 }
 
 function UsersManager({ orders }) {
-  const users = JSON.parse(localStorage.getItem('craftofy_users') || '[]');
+  const users = safeReadJsonObjectArray('craftofy_users', []);
   return (
     <div>
       <div className="mb-6"><h2 className="text-xl font-bold text-gray-800">Registered Users</h2><p className="text-sm text-gray-400">{users.length} users</p></div>
@@ -178,8 +200,8 @@ function UsersManager({ orders }) {
                 <tr key={i} className="border-b border-gray-50 last:border-0">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-bold text-xs">{u.name.charAt(0).toUpperCase()}</div>
-                      <span className="font-medium text-gray-800">{u.name}</span>
+                      <div className="w-7 h-7 bg-green-100 text-green-700 rounded-full flex items-center justify-center font-bold text-xs">{(u.name || 'U').charAt(0).toUpperCase()}</div>
+                      <span className="font-medium text-gray-800">{u.name || '—'}</span>
                     </div>
                   </td>
                   <td className="px-5 py-3.5 text-gray-500 text-xs">{u.email}</td>
@@ -235,13 +257,11 @@ function Analytics({ orders }) {
 }
 
 function Settings() {
-  const [info, setInfo] = useState(() => JSON.parse(localStorage.getItem('craftofy_settings') || JSON.stringify({
-    companyName:'Craftofy', tagline:'Premium Interior Design', phone:'1800-CRAFTOFY',
-    email:'support@craftofy.in', gst:'GSTIN12345IN', address:'New Delhi, India',
-    deliveryDays:'25–45', minOrderValue:'5000', freeDeliveryAbove:'10000',
-    returnsPolicy:'10 days', warrantyPeriod:'1–5 years',
-  })));
-  function save() { localStorage.setItem('craftofy_settings', JSON.stringify(info)); alert('Settings saved!'); }
+  const [info, setInfo] = useState(() => ({
+    ...DEFAULT_ADMIN_SETTINGS,
+    ...safeReadJsonObject('craftofy_settings', DEFAULT_ADMIN_SETTINGS),
+  }));
+  function save() { safeWriteJson('craftofy_settings', info); alert('Settings saved!'); }
   const sections = [
     { title:'Company Info', fields:[['companyName','Company Name'],['tagline','Tagline'],['phone','Support Phone'],['email','Support Email'],['gst','GST Number'],['address','HQ Address']] },
     { title:'Order Settings', fields:[['deliveryDays','Delivery Days'],['minOrderValue','Min Order (₹)'],['freeDeliveryAbove','Free Delivery Above (₹)'],['returnsPolicy','Returns Policy'],['warrantyPeriod','Warranty Period']] },
@@ -273,7 +293,7 @@ function AdminLogin({ onLogin }) {
   const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   function attempt() {
-    if (username === ADMIN_USER && pass === ADMIN_PASS) { localStorage.setItem('craftofy_admin', '1'); onLogin(); }
+    if (username === ADMIN_USER && pass === ADMIN_PASS) { safeWriteStorageRaw('craftofy_admin', '1'); onLogin(); }
     else setErr('Invalid username or password');
   }
   return (
@@ -308,11 +328,11 @@ function AdminLogin({ onLogin }) {
 }
 
 export default function AdminPanel() {
-  const [loggedIn, setLoggedIn] = useState(() => localStorage.getItem('craftofy_admin') === '1');
+  const [loggedIn, setLoggedIn] = useState(() => safeReadStorageRaw('craftofy_admin') === '1');
   const [section, setSection] = useState('dashboard');
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const [orders, setOrders] = useState(() => JSON.parse(localStorage.getItem('craftofy_custom_orders') || '[]'));
-  const [users] = useState(() => JSON.parse(localStorage.getItem('craftofy_users') || '[]'));
+  const [orders, setOrders] = useState(() => safeReadJsonObjectArray('craftofy_custom_orders', []));
+  const [users] = useState(() => safeReadJsonObjectArray('craftofy_users', []));
 
   useEffect(() => {
     document.title = 'Admin Panel — Craftofy';
@@ -321,7 +341,7 @@ export default function AdminPanel() {
 
   if (!loggedIn) return <AdminLogin onLogin={() => setLoggedIn(true)} />;
 
-  function adminLogout() { localStorage.removeItem('craftofy_admin'); setLoggedIn(false); }
+  function adminLogout() { safeRemoveStorage('craftofy_admin'); setLoggedIn(false); }
 
   const navItems = [
     { key:'dashboard', icon:<FiGrid/>, label:'Dashboard' },

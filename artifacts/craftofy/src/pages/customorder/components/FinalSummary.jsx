@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { safeReadJsonObjectArray, safeWriteJson } from '../../../lib/storage';
 
 const ROOM_LABELS = { living:'Living Room', bedroom:'Bedroom', dining:'Dining Room', study:'Study / Office', kids:'Kids Room', kitchen:'Kitchen', pooja:'Pooja Room', outdoor:'Outdoor' };
 const STYLE_LABELS = { modern:'Modern', classic:'Classic', scandinavian:'Scandinavian', industrial:'Industrial', bohemian:'Bohemian', royal:'Royal Indian' };
@@ -44,9 +45,9 @@ export default function FinalSummary({ onBack, data }) {
       date: new Date().toLocaleDateString('en-IN'),
     };
 
-    const existing = JSON.parse(localStorage.getItem('craftofy_custom_orders') || '[]');
+    const existing = safeReadJsonObjectArray('craftofy_custom_orders', []);
     existing.push(order);
-    localStorage.setItem('craftofy_custom_orders', JSON.stringify(existing));
+    safeWriteJson('craftofy_custom_orders', existing);
 
     setSubmitted(true);
   }

@@ -5,6 +5,7 @@ import {
   FiHelpCircle, FiPackage, FiCreditCard, FiCheck, FiX, FiPlus, FiTrash2
 } from 'react-icons/fi';
 import { MdOutlineDesignServices } from 'react-icons/md';
+import { safeReadJsonObjectArray, safeWriteJson } from '../../lib/storage';
 
 function EditableField({ label, value, onChange }) {
   const [editing, setEditing] = useState(false);
@@ -35,7 +36,7 @@ function EditableField({ label, value, onChange }) {
 }
 
 function AccountInfo({ user, onUpdate }) {
-  function update(key) { return (val) => { const u = { ...user, [key]: val }; localStorage.setItem('craftofy_user', JSON.stringify(u)); onUpdate(u); }; }
+  function update(key) { return (val) => { const u = { ...user, [key]: val }; safeWriteJson('craftofy_user', u); onUpdate(u); }; }
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
       <h3 className="font-bold text-gray-800 mb-3 flex items-center gap-2"><FiUser className="text-green-700"/>Personal Information</h3>
@@ -49,16 +50,16 @@ function AccountInfo({ user, onUpdate }) {
 }
 
 function Addresses() {
-  const [addrs, setAddrs] = useState(() => JSON.parse(localStorage.getItem('craftofy_addresses') || '[]'));
+  const [addrs, setAddrs] = useState(() => safeReadJsonObjectArray('craftofy_addresses', []));
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState({ label: 'Home', name: '', phone: '', line1: '', city: '', state: '', pincode: '' });
 
   function save() {
     const updated = [...addrs, { ...form, id: Date.now() }];
-    setAddrs(updated); localStorage.setItem('craftofy_addresses', JSON.stringify(updated)); setAdding(false);
+    setAddrs(updated); safeWriteJson('craftofy_addresses', updated); setAdding(false);
     setForm({ label: 'Home', name: '', phone: '', line1: '', city: '', state: '', pincode: '' });
   }
-  function del(id) { const u = addrs.filter(a => a.id !== id); setAddrs(u); localStorage.setItem('craftofy_addresses', JSON.stringify(u)); }
+  function del(id) { const u = addrs.filter(a => a.id !== id); setAddrs(u); safeWriteJson('craftofy_addresses', u); }
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 mb-4">
@@ -209,7 +210,8 @@ function HelpSection() {
 export default function Profile({ user, onLogout, onUpdate }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('account');
-  const customOrders = JSON.parse(localStorage.getItem('craftofy_custom_orders') || '[]');
+  const customOrders = safeReadJsonObjectArray('craftofy_custom_orders', []);
+  const savedAddressesCount = safeReadJsonObjectArray('craftofy_addresses', []).length;
 
   if (!user) {
     return (
@@ -238,7 +240,7 @@ export default function Profile({ user, onLogout, onUpdate }) {
       <div className="bg-gradient-to-r from-green-800 to-green-600 rounded-2xl p-5 mb-5 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 bg-white/20 rounded-full flex items-center justify-center text-white font-bold text-2xl">
-            {user.name.charAt(0).toUpperCase()}
+            {(user.name || 'U').charAt(0).toUpperCase()}
           </div>
           <div>
             <h2 className="text-white font-bold text-lg leading-tight">{user.name}</h2>
@@ -256,7 +258,7 @@ export default function Profile({ user, onLogout, onUpdate }) {
         {[
           { label: 'Orders', value: customOrders.length, icon: '📦', to: '/my-orders' },
           { label: 'Wishlist', value: 0, icon: '❤️', to: null },
-          { label: 'Addresses', value: JSON.parse(localStorage.getItem('craftofy_addresses')||'[]').length, icon: '📍', to: null },
+          { label: 'Addresses', value: savedAddressesCount, icon: '📍', to: null },
           { label: 'Reviews', value: 0, icon: '⭐', to: null },
         ].map((s, i) => s.to ? (
           <Link key={i} to={s.to} className="bg-white rounded-xl p-3 flex flex-col items-center gap-1 border border-gray-100 shadow-sm hover:border-green-300 transition">
