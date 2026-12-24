@@ -30,6 +30,21 @@ CREATE OR REPLACE TRIGGER "trg_design_versions_immutable"
 BEFORE UPDATE ON "public"."design_versions"
 FOR EACH ROW
 EXECUTE FUNCTION "public"."enforce_design_version_immutability"();--> statement-breakpoint
+CREATE OR REPLACE FUNCTION "public"."enforce_design_version_no_delete"()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF OLD.is_immutable IS TRUE THEN
+    RAISE EXCEPTION 'Cannot delete immutable design_versions row (id: %)', OLD.id;
+  END IF;
+  RETURN OLD;
+END;
+$$;--> statement-breakpoint
+CREATE OR REPLACE TRIGGER "trg_design_versions_no_delete"
+BEFORE DELETE ON "public"."design_versions"
+FOR EACH ROW
+EXECUTE FUNCTION "public"."enforce_design_version_no_delete"();--> statement-breakpoint
 CREATE OR REPLACE FUNCTION "public"."enforce_order_design_snapshot_immutability"()
 RETURNS trigger
 LANGUAGE plpgsql
