@@ -124,8 +124,8 @@ export const scenesRelations = relations(scenes, ({ one, many }) => ({
     references: [designs.id],
   }),
   room: one(rooms, {
-    fields: [scenes.roomId],
-    references: [rooms.id],
+    fields: [scenes.roomId, scenes.designId],
+    references: [rooms.id, rooms.designId],
   }),
   objects: many(sceneObjects),
   panoramas: many(panoramas),

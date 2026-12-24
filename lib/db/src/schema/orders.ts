@@ -88,8 +88,10 @@ export const orders = pgTable(
     customerEmail: text("customer_email").notNull(),
     deliveryAddress: text("delivery_address"),
     timeline: varchar("timeline", { length: 64 }),
-    /** Immutable snapshot of design/panorama state at order placement time. */
-    designSnapshot: jsonb("design_snapshot").$type<Record<string, unknown>>(),
+    /** Immutable snapshot of design/panorama state at order placement time (enforced NOT NULL + trigger). */
+    designSnapshot: jsonb("design_snapshot")
+      .$type<Record<string, unknown>>()
+      .notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

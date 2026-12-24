@@ -8,6 +8,13 @@
       "when": 1797767271586,
       "tag": "0000_calm_invaders",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798106614245,
+      "tag": "0001_snapshot_integrity",
+      "breakpoints": true
     }
   ]
 }

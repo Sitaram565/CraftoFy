@@ -7,6 +7,7 @@ import {
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
   varchar,
@@ -103,7 +104,10 @@ export const rooms = pgTable(
       .defaultNow()
       .notNull(),
   },
-  (table) => [index("rooms_design_id_idx").on(table.designId)],
+  (table) => [
+    index("rooms_design_id_idx").on(table.designId),
+    unique("rooms_id_design_id_unique").on(table.id, table.designId),
+  ],
 );
 
 export type Design = typeof designs.$inferSelect;

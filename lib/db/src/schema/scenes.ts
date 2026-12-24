@@ -1,6 +1,7 @@
 import {
   boolean,
   doublePrecision,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -60,6 +61,12 @@ export const scenes = pgTable(
   (table) => [
     index("scenes_design_id_idx").on(table.designId),
     index("scenes_room_id_idx").on(table.roomId),
+    index("scenes_room_id_design_id_idx").on(table.roomId, table.designId),
+    foreignKey({
+      name: "scenes_room_design_fk",
+      columns: [table.roomId, table.designId],
+      foreignColumns: [rooms.id, rooms.designId],
+    }).onDelete("cascade"),
   ],
 );
 
