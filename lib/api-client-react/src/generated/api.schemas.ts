@@ -5,6 +5,181 @@
  * CraftoFy API specification
  * OpenAPI spec version: 0.1.0
  */
+export interface ErrorResponse {
+  error: string;
+}
+
+export type PublicUserRole = typeof PublicUserRole[keyof typeof PublicUserRole];
+
+
+export const PublicUserRole = {
+  customer: 'customer',
+  admin: 'admin',
+} as const;
+
+export interface PublicUser {
+  id: string;
+  name: string;
+  email: string;
+  /** @nullable */
+  phone: string | null;
+  role: PublicUserRole;
+  isActive: boolean;
+  /** @nullable */
+  dob: string | null;
+  /** @nullable */
+  gender: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface AuthResponse {
+  user: PublicUser;
+}
+
+export interface SignupRequest {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  phone: string;
+  /**
+     * @minLength 12
+     * @maxLength 1024
+     */
+  password: string;
+}
+
+export interface LoginRequest {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 1024
+     */
+  password: string;
+}
+
+export interface ProfilePatch {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name?: string;
+  /** @maxLength 254 */
+  email?: string;
+  /**
+     * @maxLength 20
+     * @nullable
+     */
+  phone?: string | null;
+  /**
+     * @maxLength 32
+     * @nullable
+     */
+  dob?: string | null;
+  /**
+     * @maxLength 32
+     * @nullable
+     */
+  gender?: string | null;
+}
+
+export interface ChangePasswordRequest {
+  /**
+     * @minLength 1
+     * @maxLength 1024
+     */
+  currentPassword: string;
+  /**
+     * @minLength 12
+     * @maxLength 1024
+     */
+  newPassword: string;
+}
+
+export interface AddressInput {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  phone: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  line1: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  city: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  state: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  pincode: string;
+}
+
+export type AddressPatch = AddressInput;
+
+export type UserAddress = AddressInput & {
+  id: string;
+};
+
+export interface Order {
+  id: string;
+  orderNumber: string;
+  /** @nullable */
+  userId: string | null;
+  currentStep: string;
+  currency: string;
+  subtotalPaise: number;
+  gstPaise: number;
+  deliveryPaise: number;
+  discountPaise: number;
+  totalPaise: number;
+  customerName: string;
+  customerPhone: string;
+  customerEmail: string;
+  /** @nullable */
+  deliveryAddress: string | null;
+  /** @nullable */
+  timeline: string | null;
+  createdAt: string;
+}
+
+export interface AdminOverview {
+  totalOrders: number;
+  pendingOrders: number;
+  deliveredOrders: number;
+  totalRevenuePaise: number;
+  customerCount: number;
+  recentOrders: Order[];
+}
+
 export type DatabaseStatus = typeof DatabaseStatus[keyof typeof DatabaseStatus];
 
 
@@ -27,4 +202,52 @@ export interface HealthStatus {
   database: DatabaseStatus;
   timestamp: string;
 }
+
+export type GetMyAddresses200 = {
+  addresses: UserAddress[];
+};
+
+export type CreateMyAddress201 = {
+  address: UserAddress;
+};
+
+export type UpdateMyAddress200 = {
+  address: UserAddress;
+};
+
+export type GetMyOrders200 = {
+  orders: Order[];
+};
+
+export type GetAdminOrders200 = {
+  orders: Order[];
+};
+
+export type GetAdminUsers200 = {
+  users: PublicUser[];
+};
+
+export type UpdateAdminOrderStatusBodyStatus = typeof UpdateAdminOrderStatusBodyStatus[keyof typeof UpdateAdminOrderStatusBodyStatus];
+
+
+export const UpdateAdminOrderStatusBodyStatus = {
+  accepted: 'accepted',
+  design: 'design',
+  manufacturing: 'manufacturing',
+  carving: 'carving',
+  polishing: 'polishing',
+  quality: 'quality',
+  dispatch: 'dispatch',
+  delivery: 'delivery',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export type UpdateAdminOrderStatusBody = {
+  status: UpdateAdminOrderStatusBodyStatus;
+};
+
+export type UpdateAdminOrderStatus200 = {
+  order: Order;
+};
 

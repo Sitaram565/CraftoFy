@@ -3,13 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import logo from '../../craftofy_logo.png';
-import { safeReadJsonObjectArray, safeWriteJson } from '../../lib/storage';
+import { useAuth } from '../../lib/auth-context';
 
 const schema = Yup.object({
   name: Yup.string().min(2, 'Name too short').required('Full name is required'),
   email: Yup.string().email('Invalid email').required('Email is required'),
   phone: Yup.string().matches(/^[0-9]{10}$/, 'Enter a valid 10-digit mobile number').required('Mobile number is required'),
-  password: Yup.string().min(6, 'Minimum 6 characters').required('Password is required'),
+  password: Yup.string().min(12, 'Minimum 12 characters').required('Password is required'),
   confirm: Yup.string().oneOf([Yup.ref('password')], 'Passwords do not match').required('Please confirm your password'),
 });
 
@@ -28,18 +28,19 @@ function Field({ name, label, type = 'text', placeholder, autoComplete, formik }
 
 function Signup({ onLogin }) {
   const navigate = useNavigate();
+  const auth = useAuth();
   const formik = useFormik({
     initialValues: { name: '', email: '', phone: '', password: '', confirm: '' },
     validationSchema: schema,
-    onSubmit: (values, { setFieldError }) => {
-      const users = safeReadJsonObjectArray('craftofy_users', []);
-      if (users.find(u => u.email === values.email)) { setFieldError('email', 'This email is already registered'); return; }
-      const newUser = { name: values.name, email: values.email, phone: values.phone };
-      users.push({ ...newUser, password: values.password });
-      safeWriteJson('craftofy_users', users);
-      safeWriteJson('craftofy_user', newUser);
-      onLogin(newUser);
-      navigate('/profile');
+    onSubmit: async (values, { setStatus }) => {
+      setStatus(undefined);
+      try {
+        await auth.signup({ name: values.name, email: values.email, phone: values.phone, password: values.password });
+        onLogin?.();
+        navigate('/profile');
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'Unable to create an account right now.');
+      }
     },
   });
 
@@ -51,11 +52,12 @@ function Signup({ onLogin }) {
           <h1 className="text-2xl font-bold text-gray-800">Create Account</h1>
           <p className="text-gray-500 text-sm mt-1">Join Craftofy — free forever</p>
         </div>
+        {formik.status && <p role="alert" className="text-red-600 text-sm mb-3">{formik.status}</p>}
         <form onSubmit={formik.handleSubmit} className="flex flex-col gap-4" noValidate>
           <Field name="name" label="Full Name" placeholder="Ramesh Sharma" autoComplete="name" formik={formik} />
           <Field name="email" label="Email Address" type="email" placeholder="you@example.com" autoComplete="email" formik={formik} />
           <Field name="phone" label="Mobile Number" placeholder="9876543210" autoComplete="tel" formik={formik} />
-          <Field name="password" label="Password" type="password" placeholder="Min. 6 characters" autoComplete="new-password" formik={formik} />
+          <Field name="password" label="Password" type="password" placeholder="Min. 12 characters" autoComplete="new-password" formik={formik} />
           <Field name="confirm" label="Confirm Password" type="password" placeholder="Re-enter password" autoComplete="new-password" formik={formik} />
           <button type="submit" disabled={formik.isSubmitting} className="w-full bg-green-700 hover:bg-green-800 disabled:opacity-60 text-white font-bold py-3 rounded-xl transition mt-1">
             {formik.isSubmitting ? 'Creating account...' : 'Create Account'}

@@ -19,3 +19,430 @@ export const HealthCheckResponse = zod.object({
 })
 
 
+/**
+ * @summary Create a customer account
+ */
+export const signupBodyNameMin = 2;
+export const signupBodyNameMax = 120;
+
+export const signupBodyEmailMax = 254;
+
+export const signupBodyPhoneMax = 20;
+
+export const signupBodyPasswordMin = 12;
+export const signupBodyPasswordMax = 1024;
+
+
+
+export const SignupBody = zod.object({
+  "name": zod.string().min(signupBodyNameMin).max(signupBodyNameMax),
+  "email": zod.string().email().max(signupBodyEmailMax),
+  "phone": zod.string().min(1).max(signupBodyPhoneMax),
+  "password": zod.string().min(signupBodyPasswordMin).max(signupBodyPasswordMax)
+})
+
+export const SignupResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string().nullable(),
+  "role": zod.enum(['customer', 'admin']),
+  "isActive": zod.boolean(),
+  "dob": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true}).optional(),
+  "updatedAt": zod.string().datetime({"offset":true}).optional()
+})
+})
+
+
+/**
+ * @summary Authenticate a customer or administrator
+ */
+export const loginBodyEmailMax = 254;
+
+export const loginBodyPasswordMax = 1024;
+
+
+
+export const LoginBody = zod.object({
+  "email": zod.string().email().max(loginBodyEmailMax),
+  "password": zod.string().min(1).max(loginBodyPasswordMax)
+})
+
+export const LoginResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string().nullable(),
+  "role": zod.enum(['customer', 'admin']),
+  "isActive": zod.boolean(),
+  "dob": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true}).optional(),
+  "updatedAt": zod.string().datetime({"offset":true}).optional()
+})
+})
+
+
+/**
+ * @summary Invalidate the current session
+ */
+export const LogoutResponse = zod.void()
+
+
+/**
+ * @summary Get the authenticated user profile
+ */
+export const GetCurrentUserResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string().nullable(),
+  "role": zod.enum(['customer', 'admin']),
+  "isActive": zod.boolean(),
+  "dob": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true}).optional(),
+  "updatedAt": zod.string().datetime({"offset":true}).optional()
+})
+})
+
+
+/**
+ * @summary Update the authenticated user profile
+ */
+export const updateCurrentUserBodyNameMin = 2;
+export const updateCurrentUserBodyNameMax = 120;
+
+export const updateCurrentUserBodyEmailMax = 254;
+
+export const updateCurrentUserBodyPhoneMax = 20;
+
+export const updateCurrentUserBodyDobMax = 32;
+
+export const updateCurrentUserBodyGenderMax = 32;
+
+
+
+export const UpdateCurrentUserBody = zod.object({
+  "name": zod.string().min(updateCurrentUserBodyNameMin).max(updateCurrentUserBodyNameMax).optional(),
+  "email": zod.string().email().max(updateCurrentUserBodyEmailMax).optional(),
+  "phone": zod.string().max(updateCurrentUserBodyPhoneMax).nullish(),
+  "dob": zod.string().max(updateCurrentUserBodyDobMax).nullish(),
+  "gender": zod.string().max(updateCurrentUserBodyGenderMax).nullish()
+})
+
+export const UpdateCurrentUserResponse = zod.object({
+  "user": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string().nullable(),
+  "role": zod.enum(['customer', 'admin']),
+  "isActive": zod.boolean(),
+  "dob": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true}).optional(),
+  "updatedAt": zod.string().datetime({"offset":true}).optional()
+})
+})
+
+
+/**
+ * @summary Change password and revoke prior sessions
+ */
+export const changePasswordBodyCurrentPasswordMax = 1024;
+
+export const changePasswordBodyNewPasswordMin = 12;
+export const changePasswordBodyNewPasswordMax = 1024;
+
+
+
+export const ChangePasswordBody = zod.object({
+  "currentPassword": zod.string().min(1).max(changePasswordBodyCurrentPasswordMax),
+  "newPassword": zod.string().min(changePasswordBodyNewPasswordMin).max(changePasswordBodyNewPasswordMax)
+})
+
+export const ChangePasswordResponse = zod.void()
+
+
+export const getMyAddressesResponseAddressesItemOneLabelMax = 40;
+
+export const getMyAddressesResponseAddressesItemOneNameMax = 160;
+
+export const getMyAddressesResponseAddressesItemOnePhoneMax = 20;
+
+export const getMyAddressesResponseAddressesItemOneLine1Max = 500;
+
+export const getMyAddressesResponseAddressesItemOneCityMax = 120;
+
+export const getMyAddressesResponseAddressesItemOneStateMax = 120;
+
+export const getMyAddressesResponseAddressesItemOnePincodeMax = 20;
+
+
+
+export const GetMyAddressesResponse = zod.object({
+  "addresses": zod.array(zod.object({
+  "label": zod.string().min(1).max(getMyAddressesResponseAddressesItemOneLabelMax),
+  "name": zod.string().min(1).max(getMyAddressesResponseAddressesItemOneNameMax),
+  "phone": zod.string().min(1).max(getMyAddressesResponseAddressesItemOnePhoneMax),
+  "line1": zod.string().min(1).max(getMyAddressesResponseAddressesItemOneLine1Max),
+  "city": zod.string().min(1).max(getMyAddressesResponseAddressesItemOneCityMax),
+  "state": zod.string().min(1).max(getMyAddressesResponseAddressesItemOneStateMax),
+  "pincode": zod.string().min(1).max(getMyAddressesResponseAddressesItemOnePincodeMax)
+}).and(zod.object({
+  "id": zod.string().uuid()
+})))
+})
+
+
+export const createMyAddressBodyLabelMax = 40;
+
+export const createMyAddressBodyNameMax = 160;
+
+export const createMyAddressBodyPhoneMax = 20;
+
+export const createMyAddressBodyLine1Max = 500;
+
+export const createMyAddressBodyCityMax = 120;
+
+export const createMyAddressBodyStateMax = 120;
+
+export const createMyAddressBodyPincodeMax = 20;
+
+
+
+export const CreateMyAddressBody = zod.object({
+  "label": zod.string().min(1).max(createMyAddressBodyLabelMax),
+  "name": zod.string().min(1).max(createMyAddressBodyNameMax),
+  "phone": zod.string().min(1).max(createMyAddressBodyPhoneMax),
+  "line1": zod.string().min(1).max(createMyAddressBodyLine1Max),
+  "city": zod.string().min(1).max(createMyAddressBodyCityMax),
+  "state": zod.string().min(1).max(createMyAddressBodyStateMax),
+  "pincode": zod.string().min(1).max(createMyAddressBodyPincodeMax)
+})
+
+export const createMyAddressResponseAddressOneLabelMax = 40;
+
+export const createMyAddressResponseAddressOneNameMax = 160;
+
+export const createMyAddressResponseAddressOnePhoneMax = 20;
+
+export const createMyAddressResponseAddressOneLine1Max = 500;
+
+export const createMyAddressResponseAddressOneCityMax = 120;
+
+export const createMyAddressResponseAddressOneStateMax = 120;
+
+export const createMyAddressResponseAddressOnePincodeMax = 20;
+
+
+
+export const CreateMyAddressResponse = zod.object({
+  "address": zod.object({
+  "label": zod.string().min(1).max(createMyAddressResponseAddressOneLabelMax),
+  "name": zod.string().min(1).max(createMyAddressResponseAddressOneNameMax),
+  "phone": zod.string().min(1).max(createMyAddressResponseAddressOnePhoneMax),
+  "line1": zod.string().min(1).max(createMyAddressResponseAddressOneLine1Max),
+  "city": zod.string().min(1).max(createMyAddressResponseAddressOneCityMax),
+  "state": zod.string().min(1).max(createMyAddressResponseAddressOneStateMax),
+  "pincode": zod.string().min(1).max(createMyAddressResponseAddressOnePincodeMax)
+}).and(zod.object({
+  "id": zod.string().uuid()
+}))
+})
+
+
+export const UpdateMyAddressParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateMyAddressBodyOneLabelMax = 40;
+
+export const updateMyAddressBodyOneNameMax = 160;
+
+export const updateMyAddressBodyOnePhoneMax = 20;
+
+export const updateMyAddressBodyOneLine1Max = 500;
+
+export const updateMyAddressBodyOneCityMax = 120;
+
+export const updateMyAddressBodyOneStateMax = 120;
+
+export const updateMyAddressBodyOnePincodeMax = 20;
+
+
+
+export const UpdateMyAddressBody = zod.object({
+  "label": zod.string().min(1).max(updateMyAddressBodyOneLabelMax),
+  "name": zod.string().min(1).max(updateMyAddressBodyOneNameMax),
+  "phone": zod.string().min(1).max(updateMyAddressBodyOnePhoneMax),
+  "line1": zod.string().min(1).max(updateMyAddressBodyOneLine1Max),
+  "city": zod.string().min(1).max(updateMyAddressBodyOneCityMax),
+  "state": zod.string().min(1).max(updateMyAddressBodyOneStateMax),
+  "pincode": zod.string().min(1).max(updateMyAddressBodyOnePincodeMax)
+})
+
+export const updateMyAddressResponseAddressOneLabelMax = 40;
+
+export const updateMyAddressResponseAddressOneNameMax = 160;
+
+export const updateMyAddressResponseAddressOnePhoneMax = 20;
+
+export const updateMyAddressResponseAddressOneLine1Max = 500;
+
+export const updateMyAddressResponseAddressOneCityMax = 120;
+
+export const updateMyAddressResponseAddressOneStateMax = 120;
+
+export const updateMyAddressResponseAddressOnePincodeMax = 20;
+
+
+
+export const UpdateMyAddressResponse = zod.object({
+  "address": zod.object({
+  "label": zod.string().min(1).max(updateMyAddressResponseAddressOneLabelMax),
+  "name": zod.string().min(1).max(updateMyAddressResponseAddressOneNameMax),
+  "phone": zod.string().min(1).max(updateMyAddressResponseAddressOnePhoneMax),
+  "line1": zod.string().min(1).max(updateMyAddressResponseAddressOneLine1Max),
+  "city": zod.string().min(1).max(updateMyAddressResponseAddressOneCityMax),
+  "state": zod.string().min(1).max(updateMyAddressResponseAddressOneStateMax),
+  "pincode": zod.string().min(1).max(updateMyAddressResponseAddressOnePincodeMax)
+}).and(zod.object({
+  "id": zod.string().uuid()
+}))
+})
+
+
+export const DeleteMyAddressParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteMyAddressResponse = zod.void()
+
+
+/**
+ * @summary List orders owned by the authenticated user
+ */
+export const GetMyOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "orderNumber": zod.string(),
+  "userId": zod.string().uuid().nullable(),
+  "currentStep": zod.string(),
+  "currency": zod.string(),
+  "subtotalPaise": zod.number().int(),
+  "gstPaise": zod.number().int(),
+  "deliveryPaise": zod.number().int(),
+  "discountPaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "customerEmail": zod.string().email(),
+  "deliveryAddress": zod.string().nullable(),
+  "timeline": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true})
+}))
+})
+
+
+export const GetAdminOverviewResponse = zod.object({
+  "totalOrders": zod.number().int(),
+  "pendingOrders": zod.number().int(),
+  "deliveredOrders": zod.number().int(),
+  "totalRevenuePaise": zod.number().int(),
+  "customerCount": zod.number().int(),
+  "recentOrders": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "orderNumber": zod.string(),
+  "userId": zod.string().uuid().nullable(),
+  "currentStep": zod.string(),
+  "currency": zod.string(),
+  "subtotalPaise": zod.number().int(),
+  "gstPaise": zod.number().int(),
+  "deliveryPaise": zod.number().int(),
+  "discountPaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "customerEmail": zod.string().email(),
+  "deliveryAddress": zod.string().nullable(),
+  "timeline": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true})
+}))
+})
+
+
+export const GetAdminOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "orderNumber": zod.string(),
+  "userId": zod.string().uuid().nullable(),
+  "currentStep": zod.string(),
+  "currency": zod.string(),
+  "subtotalPaise": zod.number().int(),
+  "gstPaise": zod.number().int(),
+  "deliveryPaise": zod.number().int(),
+  "discountPaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "customerEmail": zod.string().email(),
+  "deliveryAddress": zod.string().nullable(),
+  "timeline": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true})
+}))
+})
+
+
+export const GetAdminUsersResponse = zod.object({
+  "users": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "email": zod.string().email(),
+  "phone": zod.string().nullable(),
+  "role": zod.enum(['customer', 'admin']),
+  "isActive": zod.boolean(),
+  "dob": zod.string().nullable(),
+  "gender": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true}).optional(),
+  "updatedAt": zod.string().datetime({"offset":true}).optional()
+}))
+})
+
+
+export const UpdateAdminOrderStatusParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const UpdateAdminOrderStatusBody = zod.object({
+  "status": zod.enum(['accepted', 'design', 'manufacturing', 'carving', 'polishing', 'quality', 'dispatch', 'delivery', 'delivered', 'cancelled'])
+})
+
+export const UpdateAdminOrderStatusResponse = zod.object({
+  "order": zod.object({
+  "id": zod.string().uuid(),
+  "orderNumber": zod.string(),
+  "userId": zod.string().uuid().nullable(),
+  "currentStep": zod.string(),
+  "currency": zod.string(),
+  "subtotalPaise": zod.number().int(),
+  "gstPaise": zod.number().int(),
+  "deliveryPaise": zod.number().int(),
+  "discountPaise": zod.number().int(),
+  "totalPaise": zod.number().int(),
+  "customerName": zod.string(),
+  "customerPhone": zod.string(),
+  "customerEmail": zod.string().email(),
+  "deliveryAddress": zod.string().nullable(),
+  "timeline": zod.string().nullable(),
+  "createdAt": zod.string().datetime({"offset":true})
+})
+})
+
+

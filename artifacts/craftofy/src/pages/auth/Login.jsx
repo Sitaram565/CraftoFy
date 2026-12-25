@@ -3,26 +3,30 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useFormik } from 'formik';
 import * as Yup from 'yup';
 import logo from '../../craftofy_logo.png';
-import { safeReadJsonObjectArray, safeWriteJson } from '../../lib/storage';
+import { ApiError } from '../../lib/auth-api';
+import { useAuth } from '../../lib/auth-context';
 
 const schema = Yup.object({
   email: Yup.string().email('Invalid email').required('Email is required'),
-  password: Yup.string().min(6, 'Minimum 6 characters').required('Password is required'),
+  password: Yup.string().min(12, 'Minimum 12 characters').required('Password is required'),
 });
 
 function Login({ onLogin }) {
   const navigate = useNavigate();
+  const auth = useAuth();
   const formik = useFormik({
     initialValues: { email: '', password: '' },
     validationSchema: schema,
-    onSubmit: (values, { setFieldError }) => {
-      const users = safeReadJsonObjectArray('craftofy_users', []);
-      const user = users.find(u => u.email === values.email && u.password === values.password);
-      if (!user) { setFieldError('password', 'Incorrect email or password'); return; }
-      const sessionUser = { name: user.name, email: user.email, phone: user.phone };
-      safeWriteJson('craftofy_user', sessionUser);
-      onLogin(sessionUser);
-      navigate('/profile');
+    onSubmit: async (values, { setFieldError, setStatus }) => {
+      setStatus(undefined);
+      try {
+        await auth.login(values);
+        onLogin?.();
+        navigate('/profile');
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) setFieldError('password', error.message);
+        else setStatus(error instanceof Error ? error.message : 'Unable to sign in right now.');
+      }
     },
   });
 
@@ -34,6 +38,7 @@ function Login({ onLogin }) {
           <h1 className="text-2xl font-bold text-gray-800">Welcome Back</h1>
           <p className="text-gray-500 text-sm mt-1">Sign in to your Craftofy account</p>
         </div>
+        {formik.status && <p role="alert" className="text-red-600 text-sm mb-3">{formik.status}</p>}
         <form onSubmit={formik.handleSubmit} className="flex flex-col gap-4" noValidate>
           {[
             { name: 'email', label: 'Email Address', type: 'email', placeholder: 'you@example.com', autoComplete: 'email' },

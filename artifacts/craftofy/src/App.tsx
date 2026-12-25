@@ -21,19 +21,28 @@ import {
   getSafeCartCount,
   isPlainObject,
   safeReadCart,
-  safeReadUser,
-  safeRemoveStorage,
   safeWriteJson,
-  type StoredUser,
 } from './lib/storage';
+import { AuthProvider, useAuth } from './lib/auth-context';
+import { authApi } from './lib/auth-api';
 
-function App() {
+function AdminPanelRoute() {
+  const adminApi = authApi as typeof authApi & {
+    adminUsers?: () => Promise<{ users: Array<Record<string, unknown>> }>;
+  };
+  adminApi.adminUsers ??= async () => {
+    const response = await fetch('/api/admin/users', { credentials: 'include' });
+    if (!response.ok) throw new Error('Administrator data is unavailable.');
+    return await response.json() as { users: Array<Record<string, unknown>> };
+  };
+  return <AdminPanel />;
+}
+
+function AppContent() {
+  const auth = useAuth();
+  const [logoutError, setLogoutError] = useState('');
   const [cart, setCart] = useState<Record<string, number>>(() =>
     safeReadCart('craftofy_cart'),
-  );
-
-  const [user, setUser] = useState<StoredUser | null>(() =>
-    safeReadUser('craftofy_user'),
   );
 
   function saveCart(newCart: Record<string, number>) {
@@ -64,15 +73,10 @@ function App() {
     saveCart({ ...currentCart, [id]: qty });
   }
 
-  function handleLogin(u: StoredUser) { setUser(u); }
-
-  function handleLogout() {
-    safeRemoveStorage('craftofy_user');
-    setUser(null);
-  }
-
-  function handleUserUpdate(updatedUser: StoredUser) {
-    setUser(updatedUser);
+  async function handleLogout() {
+    setLogoutError('');
+    try { await auth.logout(); }
+    catch { setLogoutError('Logout could not reach the account service. Please try again.'); }
   }
 
   const cartCount = getSafeCartCount(cart);
@@ -83,7 +87,14 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
-      {!isAdmin && <NavBar cartCount={cartCount} user={user} onLogout={handleLogout} />}
+      {!isAdmin && <NavBar cartCount={cartCount} user={auth.user} onLogout={handleLogout} />}
+
+      {auth.offline && !['/login', '/signup'].includes(location.pathname) && (
+        <div role="status" className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-center text-xs text-amber-800">
+          Account services are temporarily unavailable. You can continue browsing the storefront.
+        </div>
+      )}
+      {logoutError && <p role="alert" className="bg-red-50 border-b border-red-200 px-4 py-2 text-center text-xs text-red-800">{logoutError}</p>}
 
       <main className="flex-1">
         <ErrorBoundary resetKey={location.pathname}>
@@ -93,21 +104,25 @@ function App() {
             <Route path="/category/:categoryId" element={<ProductListPage onAddToCart={addToCart} />} />
             <Route path="/product/:id" element={<ProductDetails onAddToCart={addToCart} />} />
             <Route path="/cart" element={<Cart cart={cart} onRemoveFromCart={removeFromCart} onUpdateQty={updateQty} />} />
-            <Route path="/login" element={<Login onLogin={handleLogin} />} />
-            <Route path="/signup" element={<Signup onLogin={handleLogin} />} />
-            <Route path="/profile" element={<Profile user={user} onLogout={handleLogout} onUpdate={handleUserUpdate} />} />
+            <Route path="/login" element={<Login />} />
+            <Route path="/signup" element={<Signup />} />
+            <Route path="/profile" element={<Profile user={auth.user} onLogout={handleLogout} />} />
             <Route path="/custom-order" element={<CustomOrder />} />
             <Route path="/my-orders" element={<MyOrders />} />
-            <Route path="/admin" element={<AdminPanel />} />
+            <Route path="/admin" element={<AdminPanelRoute />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ErrorBoundary>
       </main>
 
       {!isAdmin && !hideBottomNav && <Footer />}
-      {!hideBottomNav && <BottomNav user={user} cartCount={cartCount} />}
+      {!hideBottomNav && <BottomNav user={auth.user} cartCount={cartCount} />}
     </div>
   );
+}
+
+function App() {
+  return <AuthProvider><AppContent /></AuthProvider>;
 }
 
 export default App;
