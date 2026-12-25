@@ -15,6 +15,13 @@
       "when": 1798106614245,
       "tag": "0001_snapshot_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798177652284,
+      "tag": "0002_ambitious_phantom_reporter",
+      "breakpoints": true
     }
   ]
 }
