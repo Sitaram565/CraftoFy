@@ -5,7 +5,7 @@ import {
   FiBell, FiTrendingUp, FiTrendingDown, FiMenu, FiShield,
 } from 'react-icons/fi';
 import { MdOutlineDesignServices } from 'react-icons/md';
-import { authApi, type Address, type AuthUser, type OrderRecord } from '../../lib/auth-api';
+import { authApi } from '../../lib/auth-api';
 import { useAuth } from '../../lib/auth-context';
 import { safeReadJsonObject, safeWriteJson } from '../../lib/storage';
 
