@@ -9,6 +9,7 @@ import { designs, designVersions, rooms } from "./designs";
 import { estimates, orderItems, orders } from "./orders";
 import { hotspots, panoramas, sceneObjects, scenes } from "./scenes";
 import { appSettings } from "./settings";
+import { userAddresses } from "./addresses";
 import { sessions, users } from "./users";
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -16,6 +17,11 @@ export const usersRelations = relations(users, ({ many }) => ({
   designs: many(designs),
   estimates: many(estimates),
   orders: many(orders),
+  addresses: many(userAddresses),
+}));
+
+export const userAddressesRelations = relations(userAddresses, ({ one }) => ({
+  user: one(users, { fields: [userAddresses.userId], references: [users.id] }),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({

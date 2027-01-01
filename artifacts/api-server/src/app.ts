@@ -1,9 +1,11 @@
 import "./env";
 import express, { type Express } from "express";
 import cors from "cors";
+import cookieParser from "cookie-parser";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { originGuard } from "./middleware/origin";
 
 const DEFAULT_DEV_ORIGINS = [
   "http://localhost:5173",
@@ -16,18 +18,29 @@ function getAllowedCorsOrigins(): string[] {
     return process.env["NODE_ENV"] === "production" ? [] : DEFAULT_DEV_ORIGINS;
   }
 
-  const origins = rawCorsOrigin
+  const configuredOrigins = rawCorsOrigin
     .split(",")
     .map((origin) => origin.trim())
     .filter((origin) => origin.length > 0);
 
-  if (origins.includes("*")) {
+  if (configuredOrigins.includes("*")) {
     throw new Error(
       'Wildcard "*" is not permitted in CORS_ORIGIN when credentials support is enabled.',
     );
   }
 
-  return origins;
+  return configuredOrigins.map((origin) => {
+    let parsed: URL;
+    try {
+      parsed = new URL(origin);
+    } catch {
+      throw new Error("CORS_ORIGIN must contain valid HTTP(S) origins.");
+    }
+    if ((parsed.protocol !== "http:" && parsed.protocol !== "https:") || parsed.origin === "null") {
+      throw new Error("CORS_ORIGIN must contain valid HTTP(S) origins.");
+    }
+    return parsed.origin;
+  });
 }
 
 const allowedOrigins = getAllowedCorsOrigins();
@@ -65,9 +78,23 @@ app.use(
     credentials: true,
   }),
 );
-app.use(express.json());
+app.use(cookieParser());
+app.use(express.json({ limit: "32kb" }));
 app.use(express.urlencoded({ extended: true }));
+app.use(originGuard(allowedOrigins));
 
-app.use("/api", router);
+app.use("/api", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+}, router);
+
+app.use((error: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) {
+    next(error);
+    return;
+  }
+  logger.error({ err: error }, "API request failed");
+  res.status(500).json({ error: "The request could not be completed." });
+});
 
 export default app;

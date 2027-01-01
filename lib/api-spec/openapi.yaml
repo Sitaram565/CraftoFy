@@ -10,6 +10,12 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication and customer profile operations
+  - name: orders
+    description: Authenticated customer orders
+  - name: admin
+    description: Administrator operations
 paths:
   /healthz:
     get:
@@ -24,6 +30,338 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/signup:
+    post:
+      operationId: signup
+      tags: [auth]
+      summary: Create a customer account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "201":
+          description: Customer account created and session established
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Invalid signup details or duplicate account
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          description: Signup rate limit exceeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Authenticate a customer or administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: Authenticated and session rotated
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401":
+          description: Email or password is incorrect
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          description: Login rate limit exceeded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Invalidate the current session
+      responses:
+        "204": { description: Session invalidated }
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      summary: Get the authenticated user profile
+      responses:
+        "200":
+          description: Authenticated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+    patch:
+      operationId: updateCurrentUser
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      summary: Update the authenticated user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfilePatch" }
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthResponse" }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/change-password:
+    post:
+      operationId: changePassword
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      summary: Change password and revoke prior sessions
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ChangePasswordRequest" }
+      responses:
+        "204": { description: Password changed and current session rotated }
+        "400":
+          description: Password details are invalid
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/me/addresses:
+    get:
+      operationId: getMyAddresses
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Addresses owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [addresses]
+                properties:
+                  addresses: { type: array, items: { $ref: "#/components/schemas/UserAddress" } }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+    post:
+      operationId: createMyAddress
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressInput" }
+      responses:
+        "201":
+          description: Address created for the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address]
+                properties:
+                  address: { $ref: "#/components/schemas/UserAddress" }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /auth/me/addresses/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      operationId: updateMyAddress
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AddressPatch" }
+      responses:
+        "200":
+          description: Address updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [address]
+                properties:
+                  address: { $ref: "#/components/schemas/UserAddress" }
+        "404": { description: Address not found for this user }
+    delete:
+      operationId: deleteMyAddress
+      tags: [auth]
+      security: [{ cookieAuth: [] }]
+      responses:
+        "204": { description: Address deleted }
+        "404": { description: Address not found for this user }
+  /orders/mine:
+    get:
+      operationId: getMyOrders
+      tags: [orders]
+      security: [{ cookieAuth: [] }]
+      summary: List orders owned by the authenticated user
+      responses:
+        "200":
+          description: Orders owned by the authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/overview:
+    get:
+      operationId: getAdminOverview
+      tags: [admin]
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: Admin dashboard summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOverview" }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "403":
+          description: Administrator access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/orders:
+    get:
+      operationId: getAdminOrders
+      tags: [admin]
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: All orders for an administrator
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [orders]
+                properties:
+                  orders: { type: array, items: { $ref: "#/components/schemas/Order" } }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "403":
+          description: Administrator access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/users:
+    get:
+      operationId: getAdminUsers
+      tags: [admin]
+      security: [{ cookieAuth: [] }]
+      responses:
+        "200":
+          description: User profiles for an administrator, excluding credential hashes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [users]
+                properties:
+                  users: { type: array, items: { $ref: "#/components/schemas/PublicUser" } }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "403":
+          description: Administrator access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+  /admin/orders/{id}/status:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    patch:
+      operationId: updateAdminOrderStatus
+      tags: [admin]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateOrderStatusRequest" }
+      responses:
+        "200":
+          description: Order status updated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [order]
+                properties:
+                  order: { $ref: "#/components/schemas/Order" }
+        "401":
+          description: Authentication required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "403":
+          description: Administrator access required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
         "503":
           description: API server is running but configured database check failed
           content:
@@ -32,6 +370,126 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error: { type: string }
+    PublicUser:
+      type: object
+      required: [id, name, email, phone, role, isActive, dob, gender]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        phone: { type: [string, "null"] }
+        role: { type: string, enum: [customer, admin] }
+        isActive: { type: boolean }
+        dob: { type: [string, "null"] }
+        gender: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: "#/components/schemas/PublicUser" }
+    SignupRequest:
+      type: object
+      required: [name, email, phone, password]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: string, minLength: 1, maxLength: 20 }
+        password: { type: string, minLength: 12, maxLength: 1024, format: password }
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 1024, format: password }
+    ProfilePatch:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: [string, "null"], maxLength: 20 }
+        dob: { type: [string, "null"], maxLength: 32 }
+        gender: { type: [string, "null"], maxLength: 32 }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, minLength: 1, maxLength: 1024, format: password }
+        newPassword: { type: string, minLength: 12, maxLength: 1024, format: password }
+    AddressInput:
+      type: object
+      required: [label, name, phone, line1, city, state, pincode]
+      properties:
+        label: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        phone: { type: string, minLength: 1, maxLength: 20 }
+        line1: { type: string, minLength: 1, maxLength: 500 }
+        city: { type: string, minLength: 1, maxLength: 120 }
+        state: { type: string, minLength: 1, maxLength: 120 }
+        pincode: { type: string, minLength: 1, maxLength: 20 }
+    AddressPatch:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        label: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        phone: { type: string, minLength: 1, maxLength: 20 }
+        line1: { type: string, minLength: 1, maxLength: 500 }
+        city: { type: string, minLength: 1, maxLength: 120 }
+        state: { type: string, minLength: 1, maxLength: 120 }
+        pincode: { type: string, minLength: 1, maxLength: 20 }
+    UpdateOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted, design, manufacturing, carving, polishing, quality, dispatch, delivery, delivered, cancelled]
+    UserAddress:
+      allOf:
+        - $ref: "#/components/schemas/AddressInput"
+        - type: object
+          required: [id]
+          properties:
+            id: { type: string, format: uuid }
+    Order:
+      type: object
+      required: [id, orderNumber, userId, currentStep, currency, subtotalPaise, gstPaise, deliveryPaise, discountPaise, totalPaise, customerName, customerPhone, customerEmail, deliveryAddress, timeline, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        orderNumber: { type: string }
+        userId: { type: [string, "null"], format: uuid }
+        currentStep: { type: string }
+        currency: { type: string }
+        subtotalPaise: { type: integer }
+        gstPaise: { type: integer }
+        deliveryPaise: { type: integer }
+        discountPaise: { type: integer }
+        totalPaise: { type: integer }
+        customerName: { type: string }
+        customerPhone: { type: string }
+        customerEmail: { type: string, format: email }
+        deliveryAddress: { type: [string, "null"] }
+        timeline: { type: [string, "null"] }
+        createdAt: { type: string, format: date-time }
+    AdminOverview:
+      type: object
+      required: [totalOrders, pendingOrders, deliveredOrders, totalRevenuePaise, customerCount, recentOrders]
+      properties:
+        totalOrders: { type: integer }
+        pendingOrders: { type: integer }
+        deliveredOrders: { type: integer }
+        totalRevenuePaise: { type: integer }
+        customerCount: { type: integer }
+        recentOrders: { type: array, items: { $ref: "#/components/schemas/Order" } }
     DatabaseStatus:
       type: string
       enum:
@@ -55,3 +513,8 @@ components:
         - status
         - database
         - timestamp
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: craftofy_session
