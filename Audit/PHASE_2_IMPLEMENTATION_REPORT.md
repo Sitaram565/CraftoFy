@@ -40,23 +40,23 @@
 
 ## Endpoints
 
-| Method | Endpoint | Access |
-|---|---|---|
-| POST | `/api/auth/signup` | Public; always creates a customer |
-| POST | `/api/auth/login` | Public, rate limited |
-| POST | `/api/auth/logout` | Public; invalidates the current session when present |
-| GET | `/api/auth/me` | Authenticated |
-| PATCH | `/api/auth/me` | Authenticated, origin checked |
-| POST | `/api/auth/change-password` | Authenticated, origin checked |
-| GET | `/api/auth/me/addresses` | Authenticated, user scoped |
-| POST | `/api/auth/me/addresses` | Authenticated, user scoped, origin checked |
-| PATCH | `/api/auth/me/addresses/:id` | Authenticated, user scoped, origin checked |
-| DELETE | `/api/auth/me/addresses/:id` | Authenticated, user scoped, origin checked |
-| GET | `/api/orders/mine` | Authenticated, user scoped |
-| GET | `/api/admin/overview` | Admin |
-| GET | `/api/admin/orders` | Admin |
-| PATCH | `/api/admin/orders/:id/status` | Admin, origin checked |
-| GET | `/api/admin/users` | Admin |
+| Method | Endpoint                       | Access                                               |
+| ------ | ------------------------------ | ---------------------------------------------------- |
+| POST   | `/api/auth/signup`             | Public; always creates a customer                    |
+| POST   | `/api/auth/login`              | Public, rate limited                                 |
+| POST   | `/api/auth/logout`             | Public; invalidates the current session when present |
+| GET    | `/api/auth/me`                 | Authenticated                                        |
+| PATCH  | `/api/auth/me`                 | Authenticated, origin checked                        |
+| POST   | `/api/auth/change-password`    | Authenticated, origin checked                        |
+| GET    | `/api/auth/me/addresses`       | Authenticated, user scoped                           |
+| POST   | `/api/auth/me/addresses`       | Authenticated, user scoped, origin checked           |
+| PATCH  | `/api/auth/me/addresses/:id`   | Authenticated, user scoped, origin checked           |
+| DELETE | `/api/auth/me/addresses/:id`   | Authenticated, user scoped, origin checked           |
+| GET    | `/api/orders/mine`             | Authenticated, user scoped                           |
+| GET    | `/api/admin/overview`          | Admin                                                |
+| GET    | `/api/admin/orders`            | Admin                                                |
+| PATCH  | `/api/admin/orders/:id/status` | Admin, origin checked                                |
+| GET    | `/api/admin/users`             | Admin                                                |
 
 ## Exact files changed
 
@@ -134,19 +134,19 @@
 
 ## Verification results
 
-| Check | Result |
-|---|---|
-| Security/RBAC behavior suite (11 cases) | **PASS** using Node's built-in test runner and the installed `tsx` loader |
-| API server TypeScript check | **PASS** |
-| API server build | **PASS** |
-| DB package TypeScript check | **PASS** |
-| Drizzle migration generation and `drizzle-kit check` | **PASS**; generated migration 0002 and consistent journal |
-| OpenAPI/Orval code generation | **PASS** |
-| CraftoFy TypeScript check | **FAIL with the same 14 legacy TS7016 errors** recorded by Phase 1; no new type errors were reported |
-| CraftoFy Vite build | **FAIL** at `AdminPanel.jsx:8:23`: TypeScript `type` imports are present in a `.jsx` file |
-| Vitest | **NOT RUN**: Vitest is not installed and registry access failed during the workspace package-manager check |
-| Auth browser tests | **NOT RUN**: no browser test runner is installed; the frontend build is also blocked by the AdminPanel parse error |
-| Live database migration | **NOT APPLIED** |
+| Check                                                | Result                                                                                                             |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Security/RBAC behavior suite (11 cases)              | **PASS** using Node's built-in test runner and the installed `tsx` loader                                          |
+| API server TypeScript check                          | **PASS**                                                                                                           |
+| API server build                                     | **PASS**                                                                                                           |
+| DB package TypeScript check                          | **PASS**                                                                                                           |
+| Drizzle migration generation and `drizzle-kit check` | **PASS**; generated migration 0002 and consistent journal                                                          |
+| OpenAPI/Orval code generation                        | **PASS**                                                                                                           |
+| CraftoFy TypeScript check                            | **FAIL with the same 14 legacy TS7016 errors** recorded by Phase 1; no new type errors were reported               |
+| CraftoFy Vite build                                  | **FAIL** at `AdminPanel.jsx:8:23`: TypeScript `type` imports are present in a `.jsx` file                          |
+| Vitest                                               | **NOT RUN**: Vitest is not installed and registry access failed during the workspace package-manager check         |
+| Auth browser tests                                   | **NOT RUN**: no browser test runner is installed; the frontend build is also blocked by the AdminPanel parse error |
+| Live database migration                              | **NOT APPLIED**                                                                                                    |
 
 The sandbox denied writes and moves for the existing `artifacts/craftofy/src/pages/admin/AdminPanel.jsx` file, so its TypeScript-only imports could not be corrected in place. The file's interrupted Phase 2 changes were preserved and committed. The normal frontend build remains blocked until that file can be edited to use valid `.jsx` syntax or its existing component is compiled as TypeScript.
 
@@ -154,14 +154,40 @@ The workspace `pnpm` wrapper could not run package scripts because its supply-ch
 
 ## Checkpoint commits
 
-| Hash | Commit |
-|---|---|
-| `e86971a` | `feat(auth): add database-backed sessions and admin RBAC` |
+| Hash      | Commit                                                          |
+| --------- | --------------------------------------------------------------- |
+| `e86971a` | `feat(auth): add database-backed sessions and admin RBAC`       |
 | `39c90f3` | `feat(db): add user-owned addresses and admin bootstrap config` |
-| `ab366b2` | `feat(frontend): use API-backed accounts and orders` |
+| `ab366b2` | `feat(frontend): use API-backed accounts and orders`            |
 
 ## Remaining issues
 
 1. Correct the TypeScript type-only import syntax in the write-protected `AdminPanel.jsx` and rerun the CraftoFy build and browser tests.
 2. Install/run the Vitest suite once registry access and package-manager metadata are available; current passing behavioral tests use Node's built-in runner.
 3. Apply migration 0002 in the deployment environment through the normal migration process.
+
+> _ OpenAI Codex (v0.180.0)
+> E:\craftofy-development
+
+The PC lost power mid-execution. First run git branch, git status, git log -n 5, and git diff --stat to inspect what is already done on disk.
+
+Do NOT run git reset --hard or discard valid existing work. Instead, resume directly from the current state and continue editing the existing files in place (do not create duplicate files). Complete the remaining Phase 2 tasks.
+
+Do NOT pause to wait for my approval, but work in clear checkpoints like Antigravity: after each major milestone (e.g., backend auth/RBAC, admin bootstrap/DB migration, frontend migration, tests & report), print a brief status summary and make a clean git commit before moving to the next milestone.
+
+Follow the full Phase 2 specification in Audit/PHASE_2_PROMPT.md (or the Phase 2 instructions in this session) for all remaining requirements.
+
+I resumed on feature/auth-rbac-security and made four local checkpoint commits:
+
+- e86971a — backend authentication and RBAC
+- 39c90f3 — address schema, migration, and bootstrap config
+- ab366b2 — frontend migration and generated API clients
+- eebda3a — security tests and report
+
+The report is at Audit/PHASE_2_IMPLEMENTATION_REPORT.md.
+
+API typecheck/build, DB schema checks, and OpenAPI codegen passed. All 11 security/RBAC behavior tests passed with Node’s test runner. The migration was generated but not applied to a database.
+
+Phase 2 still has blockers: the CraftoFy build fails on TypeScript type imports in AdminPanel.jsx; the workspace sandbox denied writes to that existing file. Vitest and browser tests could not run because those runners are unavailable and registry access failed. The push to origin/feature/auth-rbac-security also failed because GitHub could not be reached.
+
+No .env was staged. The only untracked item is the existing Audit/PHASE_2_PROMPT.md.
