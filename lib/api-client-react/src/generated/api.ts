@@ -36,8 +36,8 @@ import type {
   ProfilePatch,
   SignupRequest,
   UpdateAdminOrderStatus200,
-  UpdateAdminOrderStatusBody,
-  UpdateMyAddress200
+  UpdateMyAddress200,
+  UpdateOrderStatusRequest
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -1251,7 +1251,7 @@ export const getUpdateAdminOrderStatusUrl = (id: string,) => {
 }
 
 export const updateAdminOrderStatus = async (id: string,
-    updateAdminOrderStatusBody: UpdateAdminOrderStatusBody, options?: Parameters<typeof customFetch>[1]): Promise<UpdateAdminOrderStatus200> => {
+    updateOrderStatusRequest: UpdateOrderStatusRequest, options?: Parameters<typeof customFetch>[1]): Promise<UpdateAdminOrderStatus200> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1272,7 +1272,7 @@ return customFetch<UpdateAdminOrderStatus200>(getUpdateAdminOrderStatusUrl(id),
     ...options,
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateAdminOrderStatusBody)
+    body: JSON.stringify(updateOrderStatusRequest)
   }
 );}
 
@@ -1310,9 +1310,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type UpdateAdminOrderStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateAdminOrderStatus>>>
-    export type UpdateAdminOrderStatusMutationBody = BodyType<UpdateAdminOrderStatusBody>
+    export type UpdateAdminOrderStatusMutationBody = BodyType<UpdateOrderStatusRequest>
     export type UpdateAdminOrderStatusMutationError = ErrorType<ErrorResponse | HealthStatus>
-    export type UpdateAdminOrderStatusMutationVariables = {id: string;data: BodyType<UpdateAdminOrderStatusBody>}
+    export type UpdateAdminOrderStatusMutationVariables = {id: string;data: BodyType<UpdateOrderStatusRequest>}
 
     export const useUpdateAdminOrderStatus = <TError = ErrorType<ErrorResponse | HealthStatus>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAdminOrderStatus>>, TError,UpdateAdminOrderStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}

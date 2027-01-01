@@ -6,10 +6,10 @@
  * OpenAPI spec version: 0.1.0
  */
 
-export type UpdateAdminOrderStatusBodyStatus = typeof UpdateAdminOrderStatusBodyStatus[keyof typeof UpdateAdminOrderStatusBodyStatus];
+export type UpdateOrderStatusRequestStatus = typeof UpdateOrderStatusRequestStatus[keyof typeof UpdateOrderStatusRequestStatus];
 
 
-export const UpdateAdminOrderStatusBodyStatus = {
+export const UpdateOrderStatusRequestStatus = {
   accepted: 'accepted',
   design: 'design',
   manufacturing: 'manufacturing',

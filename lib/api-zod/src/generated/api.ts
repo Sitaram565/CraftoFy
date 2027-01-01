@@ -262,30 +262,30 @@ export const UpdateMyAddressParams = zod.object({
   "id": zod.coerce.string().uuid()
 })
 
-export const updateMyAddressBodyOneLabelMax = 40;
+export const updateMyAddressBodyLabelMax = 40;
 
-export const updateMyAddressBodyOneNameMax = 160;
+export const updateMyAddressBodyNameMax = 160;
 
-export const updateMyAddressBodyOnePhoneMax = 20;
+export const updateMyAddressBodyPhoneMax = 20;
 
-export const updateMyAddressBodyOneLine1Max = 500;
+export const updateMyAddressBodyLine1Max = 500;
 
-export const updateMyAddressBodyOneCityMax = 120;
+export const updateMyAddressBodyCityMax = 120;
 
-export const updateMyAddressBodyOneStateMax = 120;
+export const updateMyAddressBodyStateMax = 120;
 
-export const updateMyAddressBodyOnePincodeMax = 20;
+export const updateMyAddressBodyPincodeMax = 20;
 
 
 
 export const UpdateMyAddressBody = zod.object({
-  "label": zod.string().min(1).max(updateMyAddressBodyOneLabelMax),
-  "name": zod.string().min(1).max(updateMyAddressBodyOneNameMax),
-  "phone": zod.string().min(1).max(updateMyAddressBodyOnePhoneMax),
-  "line1": zod.string().min(1).max(updateMyAddressBodyOneLine1Max),
-  "city": zod.string().min(1).max(updateMyAddressBodyOneCityMax),
-  "state": zod.string().min(1).max(updateMyAddressBodyOneStateMax),
-  "pincode": zod.string().min(1).max(updateMyAddressBodyOnePincodeMax)
+  "label": zod.string().min(1).max(updateMyAddressBodyLabelMax).optional(),
+  "name": zod.string().min(1).max(updateMyAddressBodyNameMax).optional(),
+  "phone": zod.string().min(1).max(updateMyAddressBodyPhoneMax).optional(),
+  "line1": zod.string().min(1).max(updateMyAddressBodyLine1Max).optional(),
+  "city": zod.string().min(1).max(updateMyAddressBodyCityMax).optional(),
+  "state": zod.string().min(1).max(updateMyAddressBodyStateMax).optional(),
+  "pincode": zod.string().min(1).max(updateMyAddressBodyPincodeMax).optional()
 })
 
 export const updateMyAddressResponseAddressOneLabelMax = 40;

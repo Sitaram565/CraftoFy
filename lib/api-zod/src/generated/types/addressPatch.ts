@@ -5,6 +5,41 @@
  * CraftoFy API specification
  * OpenAPI spec version: 0.1.0
  */
-import type { AddressInput } from './addressInput';
 
-export type AddressPatch = AddressInput;
+export interface AddressPatch {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  phone?: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  line1?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  city?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  state?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  pincode?: string;
+}

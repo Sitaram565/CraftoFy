@@ -143,7 +143,63 @@ export interface AddressInput {
   pincode: string;
 }
 
-export type AddressPatch = AddressInput;
+export interface AddressPatch {
+  /**
+     * @minLength 1
+     * @maxLength 40
+     */
+  label?: string;
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  phone?: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  line1?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  city?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  state?: string;
+  /**
+     * @minLength 1
+     * @maxLength 20
+     */
+  pincode?: string;
+}
+
+export type UpdateOrderStatusRequestStatus = typeof UpdateOrderStatusRequestStatus[keyof typeof UpdateOrderStatusRequestStatus];
+
+
+export const UpdateOrderStatusRequestStatus = {
+  accepted: 'accepted',
+  design: 'design',
+  manufacturing: 'manufacturing',
+  carving: 'carving',
+  polishing: 'polishing',
+  quality: 'quality',
+  dispatch: 'dispatch',
+  delivery: 'delivery',
+  delivered: 'delivered',
+  cancelled: 'cancelled',
+} as const;
+
+export interface UpdateOrderStatusRequest {
+  status: UpdateOrderStatusRequestStatus;
+}
 
 export type UserAddress = AddressInput & {
   id: string;
@@ -225,26 +281,6 @@ export type GetAdminOrders200 = {
 
 export type GetAdminUsers200 = {
   users: PublicUser[];
-};
-
-export type UpdateAdminOrderStatusBodyStatus = typeof UpdateAdminOrderStatusBodyStatus[keyof typeof UpdateAdminOrderStatusBodyStatus];
-
-
-export const UpdateAdminOrderStatusBodyStatus = {
-  accepted: 'accepted',
-  design: 'design',
-  manufacturing: 'manufacturing',
-  carving: 'carving',
-  polishing: 'polishing',
-  quality: 'quality',
-  dispatch: 'dispatch',
-  delivery: 'delivery',
-  delivered: 'delivered',
-  cancelled: 'cancelled',
-} as const;
-
-export type UpdateAdminOrderStatusBody = {
-  status: UpdateAdminOrderStatusBodyStatus;
 };
 
 export type UpdateAdminOrderStatus200 = {

@@ -24,19 +24,6 @@ import {
   safeWriteJson,
 } from './lib/storage';
 import { AuthProvider, useAuth } from './lib/auth-context';
-import { authApi } from './lib/auth-api';
-
-function AdminPanelRoute() {
-  const adminApi = authApi as typeof authApi & {
-    adminUsers?: () => Promise<{ users: Array<Record<string, unknown>> }>;
-  };
-  adminApi.adminUsers ??= async () => {
-    const response = await fetch('/api/admin/users', { credentials: 'include' });
-    if (!response.ok) throw new Error('Administrator data is unavailable.');
-    return await response.json() as { users: Array<Record<string, unknown>> };
-  };
-  return <AdminPanel />;
-}
 
 function AppContent() {
   const auth = useAuth();
@@ -109,7 +96,7 @@ function AppContent() {
             <Route path="/profile" element={<Profile user={auth.user} onLogout={handleLogout} />} />
             <Route path="/custom-order" element={<CustomOrder />} />
             <Route path="/my-orders" element={<MyOrders />} />
-            <Route path="/admin" element={<AdminPanelRoute />} />
+            <Route path="/admin" element={<AdminPanel />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </ErrorBoundary>

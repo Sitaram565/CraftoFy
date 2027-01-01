@@ -341,13 +341,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [status]
-              properties:
-                status:
-                  type: string
-                  enum: [accepted, design, manufacturing, carving, polishing, quality, dispatch, delivery, delivered, cancelled]
+            schema: { $ref: "#/components/schemas/UpdateOrderStatusRequest" }
       responses:
         "200":
           description: Order status updated
@@ -441,9 +435,24 @@ components:
         state: { type: string, minLength: 1, maxLength: 120 }
         pincode: { type: string, minLength: 1, maxLength: 20 }
     AddressPatch:
-      allOf:
-        - $ref: "#/components/schemas/AddressInput"
+      type: object
       minProperties: 1
+      additionalProperties: false
+      properties:
+        label: { type: string, minLength: 1, maxLength: 40 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        phone: { type: string, minLength: 1, maxLength: 20 }
+        line1: { type: string, minLength: 1, maxLength: 500 }
+        city: { type: string, minLength: 1, maxLength: 120 }
+        state: { type: string, minLength: 1, maxLength: 120 }
+        pincode: { type: string, minLength: 1, maxLength: 20 }
+    UpdateOrderStatusRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [accepted, design, manufacturing, carving, polishing, quality, dispatch, delivery, delivered, cancelled]
     UserAddress:
       allOf:
         - $ref: "#/components/schemas/AddressInput"

@@ -90,6 +90,7 @@ export const authApi = {
     totalRevenuePaise: number; customerCount: number; recentOrders: OrderRecord[];
   }>("/api/admin/overview"),
   adminOrders: () => request<{ orders: OrderRecord[] }>("/api/admin/orders"),
+  adminUsers: () => request<{ users: AuthUser[] }>("/api/admin/users"),
   updateOrderStatus: (id: string, status: string) =>
     request<{ order: OrderRecord }>(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
       method: "PATCH", body: JSON.stringify({ status }),
